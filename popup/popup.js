@@ -1,24 +1,23 @@
+// popup/popup.js
 document.addEventListener("DOMContentLoaded", () => {
-  const keywordInput = document.getElementById("keywords");
-  const saveBtn = document.getElementById("saveBtn");
-  const statusMsg = document.getElementById("status");
+  const inputField = document.getElementById("keywords"); // Make sure your HTML input has id="keywords"
+  const saveBtn = document.getElementById("saveBtn"); // Make sure your HTML button has id="saveBtn"
 
-  // 1. Load existing keywords when the popup opens
+  // 1. Load existing keywords when popup opens
   chrome.storage.local.get(["focusKeywords"], (result) => {
     if (result.focusKeywords) {
-      keywordInput.value = result.focusKeywords;
+      inputField.value = result.focusKeywords;
     }
   });
 
-  // 2. Save keywords when the button is clicked
+  // 2. Save keywords when button is clicked
   saveBtn.addEventListener("click", () => {
-    const keywords = keywordInput.value;
-
+    const keywords = inputField.value;
     chrome.storage.local.set({ focusKeywords: keywords }, () => {
-      // Show a quick success message
-      statusMsg.style.display = "block";
+      console.log("💾 Saved to vault:", keywords);
+      saveBtn.textContent = "Saved!";
       setTimeout(() => {
-        statusMsg.style.display = "none";
+        saveBtn.textContent = "Save Preferences";
       }, 2000);
     });
   });

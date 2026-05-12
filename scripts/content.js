@@ -1,54 +1,46 @@
 // scripts/content.js
-console.log("🚀 FocusFlow: Observer Active");
+console.log(
+  "%c🚀 FOCUSFLOW IS RUNNING",
+  "color: yellow; background: black; font-size: 20px;",
+);
 
-const currentHost = window.location.hostname;
+function hideDistractions() {
+  chrome.storage.local.get(["focusKeywords"], (result) => {
+    const rawKeywords = result.focusKeywords || "";
+    const keywords = rawKeywords
+      .toLowerCase()
+      .split(",")
+      .map((k) => k.trim())
+      .filter((k) => k != "");
 
-// --- ROUTER ---
-if (currentHost.includes("youtube.com")) {
-  initYouTubeObserver();
-}
+    console.log("🎯 Keywords found in storage:", keywords);
 
-// --- YOUTUBE ADAPTER ---
-function initYouTubeObserver() {
-  // 1. The function that actually processes the video elements
-  const processVideos = () => {
-    // Targeted selectors for YouTube's dynamic video titles
-    const videoTitles = document.querySelectorAll(
-      "yt-formatted-string#video-title, span#video-title",
-    );
+    // Simple selector: targets the main video link text
+    const titles = document.querySelectorAll("#video-title");
 
-    videoTitles.forEach((titleNode) => {
-      if (!titleNode.dataset.focusFlowScanned) {
-        const titleText = titleNode.textContent.trim();
+    titles.forEach((title) => {
+      const text = title.textContent.toLowerCase();
+      // Find the closest "card" container to hide the whole thing
+      const container =
+        title.closest("ytd-rich-item-renderer") ||
+        title.closest("ytd-video-renderer");
 
-        // Mark it so we don't process it twice
-        titleNode.dataset.focusFlowScanned = "true";
+      if (container && keywords.length > 0) {
+        const isMatch = keywords.some((word) => text.includes(word));
 
-        // LOGIC: For now, just logging.
-        // Later, this will connect to the Filter Engine.
-        console.log("🔍 Observed Video:", titleText);
+        if (!isMatch) {
+          // Total Vanish Mode
+          container.style.display = "none";
+          console.log("🚫 Hidden Distraction:", text);
+        } else {
+          // Keep relevant content visible
+          container.style.display = "block";
+          console.log("✅ Keeping Relevant:", text);
+        }
       }
     });
-  };
-
-  // 2. Setup the MutationObserver
-  // This is the "FAANG-level" way to watch for new content in SPAs
-  const observer = new MutationObserver((mutations) => {
-    // We only trigger the scanner if new nodes are added to the DOM
-    for (const mutation of mutations) {
-      if (mutation.addedNodes.length > 0) {
-        processVideos();
-        break;
-      }
-    }
   });
-
-  // 3. Start observing the body of the page for changes
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-  });
-
-  // Initial run for the videos already on the page
-  processVideos();
 }
+
+// Run every 2 seconds (Simple way)
+setInterval(hideDistractions, 2000);
